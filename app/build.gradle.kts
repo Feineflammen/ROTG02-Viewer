@@ -2,6 +2,11 @@ plugins {
     id("com.android.application")
 }
 
+// Release-Signatur: In GitHub Actions kommt der feste Schlüssel aus den Repository-Secrets
+// (der Workflow legt ihn als Datei ab und setzt ANDROID_KEYSTORE_FILE / _PASSWORD / ANDROID_KEY_ALIAS).
+// Lokal ohne diese Variablen wird mit dem Debug-Schlüssel signiert.
+val releaseKeystore = System.getenv("ANDROID_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+
 android {
     namespace = "de.feineflammen.rotg02viewer"
     compileSdk = 36
@@ -36,6 +41,17 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -45,10 +61,8 @@ android {
                 "proguard-rules.pro"
             )
 
-            // Direct-install test release: not debuggable, but installable.
-            // Replace the debug signing key with a protected long-term release
-            // key before publishing signed binary releases.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (releaseKeystore != null) signingConfigs.getByName("release")
+                            else signingConfigs.getByName("debug")
         }
     }
 

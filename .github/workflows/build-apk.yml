@@ -35,7 +35,22 @@ jobs:
           gradle-version: '9.6.0'
           cache-disabled: true
 
+      - name: Release key from repository secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD are missing (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
       - name: Clean workspace and build release from scratch
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: rotg02
         run: |
           rm -rf app/build .gradle
           gradle --no-daemon --stacktrace --no-build-cache --rerun-tasks :app:assembleRelease
@@ -52,6 +67,13 @@ jobs:
           test -f "$APK"
 
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-signature.txt
+
+          # Must be signed with the fixed release key, never with a throwaway debug key
+          RELEASE_CERT_SHA256="8a8f2760ef7e29c970a21c1afd3731f7ed1ca78568434a9f9b6040c3793853e4"
+          if ! grep -q "certificate SHA-256 digest: $RELEASE_CERT_SHA256" apk-signature.txt; then
+            echo "APK is not signed with the release key"
+            exit 1
+          fi
           "$AAPT2" dump badging "$APK" | tee apk-badging.txt
           "$AAPT2" dump permissions "$APK" | tee apk-permissions.txt
           unzip -l "$APK" | tee apk-contents.txt
@@ -97,6 +119,8 @@ jobs:
         run: |
           cp app/build/outputs/apk/release/app-release.apk ROTG02-Viewer-v2.0.0-release.apk
           sha256sum ROTG02-Viewer-v2.0.0-release.apk | tee ROTG02-Viewer-v2.0.0-release.apk.sha256
+          # Fixed file name for the "latest release" download link
+          cp ROTG02-Viewer-v2.0.0-release.apk ROTG02-Viewer.apk
 
       - name: Upload audited APK
         uses: actions/upload-artifact@v4
@@ -114,7 +138,7 @@ jobs:
             native-imports.txt
           if-no-files-found: error
 
-      - name: Publish pre-release (download without login)
+      - name: Publish release (download without login)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -122,8 +146,9 @@ jobs:
           gh release create "$TAG" \
             ROTG02-Viewer-v2.0.0-release.apk \
             ROTG02-Viewer-v2.0.0-release.apk.sha256 \
+            ROTG02-Viewer.apk \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --prerelease \
+            --latest \
             --title "ROTG02 Viewer 2.0.0 (build ${{ github.run_number }}, ${GITHUB_REF_NAME})" \
-            --notes "Automatic test build from commit $GITHUB_SHA on branch ${GITHUB_REF_NAME}. Signed with the debug/test key, not an official release."
+            --notes "Automatic build from commit $GITHUB_SHA on branch ${GITHUB_REF_NAME}. Signed with the fixed release key (certificate SHA-256 8a8f2760…3793853e4), so it installs as an update over every other build signed with this key."

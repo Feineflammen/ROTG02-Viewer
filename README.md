@@ -6,11 +6,12 @@ Since 2.0.0 the app also works with other UVC cameras that stream MJPEG or YUY2,
 
 ## Download
 
-Every build on `main` is published as a pre-release with the APK attached. Release assets download without a GitHub login:
+Every build on `main` is published as a release with the APK attached. Release assets download without a GitHub login:
 
-- [Releases](../../releases)
+- [Latest APK](../../releases/latest/download/ROTG02-Viewer.apk)
+- [All releases](../../releases)
 
-The APK is signed with the debug/test key (see [Signing note](#signing-note)). Play Protect asks to scan it on first install because the app is not from the Play Store.
+The APK is signed with a fixed release key (see [Signing note](#signing-note)), so new builds install as updates over older ones. Play Protect asks to scan it on first install because the app is not from the Play Store.
 
 ## Features
 
@@ -102,9 +103,16 @@ Current version: **2.0.0**
 
 ### Signing note
 
-CI test APKs are signed with Android's test/debug signing configuration while being built as non-debuggable release variants. This is suitable for direct testing, but **not** a long-term public release-signing strategy.
+Release APKs are signed in GitHub Actions with a fixed release key. The key is not part of this repository; the workflow reads it from two repository secrets:
 
-Before publishing official binary releases, configure a stable private release key through GitHub Secrets or another protected signing system.
+- `ANDROID_KEYSTORE_BASE64` – the keystore file, base64-encoded
+- `ANDROID_KEYSTORE_PASSWORD` – its password (key alias `rotg02`)
+
+Certificate SHA-256: `8A:8F:27:60:EF:7E:29:C9:70:A2:1C:1A:FD:37:31:F7:ED:1C:A7:85:68:43:4A:9F:9B:60:40:C3:79:38:53:E4`. The workflow fails if an APK is signed with any other key.
+
+Builds up to v2.0.0-build24 were signed with throwaway debug keys. To move from one of those to a release-signed build, uninstall the old app once.
+
+Local builds without the secrets are signed with the local debug key.
 
 ## Build locally
 
