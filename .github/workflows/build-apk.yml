@@ -69,7 +69,7 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apk-signature.txt
 
           # Must be signed with the fixed release key, never with a throwaway debug key
-          RELEASE_CERT_SHA256="8a8f2760ef7e29c970a21c1afd3731f7ed1ca78568434a9f9b6040c3793853e4"
+          RELEASE_CERT_SHA256="1cc77b02651b57067838204d9a9cd1410094f47bc5f13dafd47010db0db7868c"
           if ! grep -q "certificate SHA-256 digest: $RELEASE_CERT_SHA256" apk-signature.txt; then
             echo "APK is not signed with the release key"
             exit 1
@@ -151,4 +151,4 @@ jobs:
             --target "$GITHUB_SHA" \
             --latest \
             --title "ROTG02 Viewer 2.0.0 (build ${{ github.run_number }}, ${GITHUB_REF_NAME})" \
-            --notes "Automatic build from commit $GITHUB_SHA on branch ${GITHUB_REF_NAME}. Signed with the fixed release key (certificate SHA-256 8a8f2760…3793853e4), so it installs as an update over every other build signed with this key."
+            --notes "Automatic build from commit $GITHUB_SHA on branch ${GITHUB_REF_NAME}. Signed with the fixed release key (certificate SHA-256 1cc77b02…b0db7868c), so it installs as an update over every other build signed with this key."

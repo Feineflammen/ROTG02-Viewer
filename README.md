@@ -108,7 +108,7 @@ Release APKs are signed in GitHub Actions with a fixed release key. The key is n
 - `ANDROID_KEYSTORE_BASE64` – the keystore file, base64-encoded
 - `ANDROID_KEYSTORE_PASSWORD` – its password (key alias `rotg02`)
 
-Certificate SHA-256: `8A:8F:27:60:EF:7E:29:C9:70:A2:1C:1A:FD:37:31:F7:ED:1C:A7:85:68:43:4A:9F:9B:60:40:C3:79:38:53:E4`. The workflow fails if an APK is signed with any other key.
+Certificate SHA-256: `1C:C7:7B:02:65:1B:57:06:78:38:20:4D:9A:9C:D1:41:00:94:F4:7B:C5:F1:3D:AF:D4:70:10:DB:0D:B7:86:8C`. The workflow fails if an APK is signed with any other key.
 
 Builds up to v2.0.0-build24 were signed with throwaway debug keys. To move from one of those to a release-signed build, uninstall the old app once.
 
